@@ -284,10 +284,12 @@ endif
 
 ifeq ($(CONFIG_SIM_I2CBUS_LINUX),y)
   HOSTSRCS += sim_linuxi2c.c
+  CSRCS += sim_i2c.c
 endif
 
 ifeq ($(CONFIG_SIM_SPI_LINUX),y)
   HOSTSRCS += sim_linuxspi.c
+  CSRCS += sim_spi.c
 endif
 
 ifeq ($(CONFIG_SIM_GPIOCHIP_LINUX),y)
@@ -337,7 +339,7 @@ ifeq ($(CONFIG_SIM_SOUND_ALSA),y)
 endif
 
 ifeq ($(CONFIG_SIM_CAMERA_V4L2),y)
-  HOSTSRCS += sim_host_v4l2.c
+  HOSTSRCS += sim_hostv4l2.c
   CSRCS += sim_camera.c
   STDLIBS += -lv4l2
 endif

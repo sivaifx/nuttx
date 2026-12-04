@@ -49,34 +49,25 @@
  * Pre-processor Definitions
  ****************************************************************************/
 
-#if CONFIG_MM_BACKTRACE == 0
-#  define MM_ADD_BACKTRACE(heap, ptr) \
-     do { \
-         FAR struct mm_allocnode_s *tmp = (FAR struct mm_allocnode_s *)(ptr); \
-         tmp->pid = _SCHED_GETTID(); \
-         MM_INCSEQNO(tmp); \
-     } while (0)
-
-#elif CONFIG_MM_BACKTRACE > 0
-#  define MM_ADD_BACKTRACE(heap, ptr) \
-     do { \
-         FAR struct mm_allocnode_s *tmp = (FAR struct mm_allocnode_s *)(ptr); \
-         pid_t tid = _SCHED_GETTID(); \
-         tmp->pid = tid; \
-         if ((heap)->procfs.backtrace) { \
-             int n = sched_backtrace(tid, tmp->backtrace, CONFIG_MM_BACKTRACE, \
-                                     CONFIG_MM_BACKTRACE_SKIP); \
-             if (n < CONFIG_MM_BACKTRACE) { \
-                 tmp->backtrace[n] = NULL; \
-             } \
-         } else { \
-             tmp->backtrace[0] = NULL; \
-         } \
-         MM_INCSEQNO(tmp); \
-     } while (0)
-
+#ifdef CONFIG_MM_RECORD_PID
+#  define MM_RECORD_PID(node, tid) ((node)->pid = (tid))
 #else
-#  define MM_ADD_BACKTRACE(heap, ptr)
+#  define MM_RECORD_PID(node, tid)
+#endif
+
+#ifdef CONFIG_MM_RECORD
+#  define MM_RECORD(heap, ptr) \
+     do \
+       { \
+         struct mm_allocnode_s *tmp = (struct mm_allocnode_s *)(ptr); \
+         pid_t tid = _SCHED_GETTID(); \
+         UNUSED(tid); \
+         MM_INCSEQNO(tmp); \
+         MM_RECORD_PID(tmp, tid); \
+       } \
+     while (0)
+#else
+#  define MM_RECORD(heap, ptr)
 #endif
 
 #define MM_ALLOCNODE_SIZE    sizeof(struct mm_allocnode_s)
@@ -119,11 +110,7 @@ struct mm_delayhead_s
 #endif
 };
 
-#ifdef CONFIG_SMP
-typedef struct mm_delayhead_s mm_delaylist_t[CONFIG_SMP_NCPUS];
-#else
-typedef struct mm_delayhead_s mm_delaylist_t;
-#endif
+typedef struct mm_delayhead_s mm_delaylist_t[CPU_SETSIZE];
 
 struct mm_heap_s
 {
@@ -149,13 +136,13 @@ struct mm_heap_s
  * */
 
 #define xor_addr(addr) \
-  ((FAR struct list_node *)((uintptr_t)(addr) ^ ~0ul))
+  ((struct list_node *)((uintptr_t)(addr) ^ ~0ul))
 
 #undef list_initialize
 #define list_initialize(list)                         \
   do                                                  \
     {                                                 \
-      FAR struct list_node *__list = (list);          \
+      struct list_node *__list = (list);              \
       __list->prev = __list->next = xor_addr(__list); \
     }                                                 \
   while(0)
@@ -164,8 +151,8 @@ struct mm_heap_s
 #define list_add_tail(list, item)                      \
   do                                                   \
     {                                                  \
-      FAR struct list_node *__list = (list);           \
-      FAR struct list_node *__item = (item);           \
+      struct list_node *__list = (list);               \
+      struct list_node *__item = (item);               \
       __item->prev       = __list->prev;               \
       __item->next       = xor_addr(__list);           \
       xor_addr(__list->prev)->next = xor_addr(__item); \
@@ -177,7 +164,7 @@ struct mm_heap_s
 #define list_delete(item)                          \
   do                                               \
     {                                              \
-      FAR struct list_node *__item = (item);       \
+      struct list_node *__item = (item);           \
       xor_addr(__item->next)->prev = __item->prev; \
       xor_addr(__item->prev)->next = __item->next; \
       __item->prev = __item->next = NULL;          \
@@ -266,7 +253,7 @@ static void *init_allocnode(struct mm_heap_s *heap, void *alloc_mem,
   node->padding = padding_size;
   node->allocmem = alloc_mem;
 
-  MM_ADD_BACKTRACE(heap, node);
+  MM_RECORD(heap, node);
   update_stats(heap, mem, aligned_size, true);
 
   return mem;
@@ -275,11 +262,7 @@ static void *init_allocnode(struct mm_heap_s *heap, void *alloc_mem,
 static inline_function
 struct mm_delayhead_s *get_delayhead(struct mm_heap_s *heap)
 {
-#ifdef CONFIG_SMP
-  return &heap->delay[this_cpu()];
-#else
-  return &heap->delay;
-#endif
+  return &heap->delay[CPU_SETSIZE > 1 ? this_cpu() : 0];
 }
 
 static void add_delaylist(struct mm_heap_s *heap, void *mem, mm_delaycb_t cb)
@@ -478,7 +461,7 @@ static void *reallocate(FAR struct mm_heap_s *heap, void *oldmem,
     {
       old_node->size = aligned_size;
       old_node->padding = padding_size;
-      MM_ADD_BACKTRACE(heap, old_node);
+      MM_RECORD(heap, old_node);
       update_stats(heap, oldmem, aligned_size, true);
 #ifdef CONFIG_MM_FILL_ALLOCATIONS
       if (aligned_size > old_size)

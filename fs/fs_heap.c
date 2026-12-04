@@ -43,6 +43,8 @@ static FAR struct mm_heap_s *g_fs_heap;
 void fs_heap_initialize(void)
 {
   struct mm_heap_config_s config;
+  struct mm_pool_config_s poolconfig;
+
 #ifdef FS_HEAPBUF_SECTION
   static uint8_t buf[CONFIG_FS_HEAPSIZE]
     locate_data(CONFIG_FS_HEAPBUF_SECTION);
@@ -55,53 +57,50 @@ void fs_heap_initialize(void)
   config.name  = "heapfs";
   config.start = buf;
   config.size  = CONFIG_FS_HEAPSIZE;
-#if CONFIG_FS_HEAP_MEMPOOL_INIT_CHUNK_SIZE > 0
-  g_fs_heap = mm_initialize_pool_initial(&config, NULL,
-                         CONFIG_FS_HEAP_MEMPOOL_INIT_CHUNK_SIZE);
-#else
-  g_fs_heap = mm_initialize_pool(&config, NULL);
-#endif
+  memset(&poolconfig, 0, sizeof(struct mm_pool_config_s));
+  poolconfig.init_chunksize = CONFIG_FS_HEAP_MEMPOOL_INIT_CHUNK_SIZE;
+  g_fs_heap = mm_initialize_pool(&config, &poolconfig);
 }
 
-FAR void *fs_heap_zalloc(size_t size)
+FAR void *fs_large_zalloc(size_t size)
 {
   return mm_zalloc(g_fs_heap, size);
 }
 
-FAR void *fs_heap_malloc(size_t size)
+FAR void *fs_large_malloc(size_t size)
 {
   return mm_malloc(g_fs_heap, size);
 }
 
-size_t fs_heap_malloc_size(FAR void *mem)
+size_t fs_large_malloc_size(FAR void *mem)
 {
   return mm_malloc_size(g_fs_heap, mem);
 }
 
-FAR void *fs_heap_realloc(FAR void *oldmem, size_t size)
+FAR void *fs_large_realloc(FAR void *oldmem, size_t size)
 {
   return mm_realloc(g_fs_heap, oldmem, size);
 }
 
-FAR void *fs_heap_memalign(size_t alignment, size_t size)
+FAR void *fs_large_memalign(size_t alignment, size_t size)
 {
   return mm_memalign(g_fs_heap, alignment, size);
 }
 
-void fs_heap_free(FAR void *mem)
+void fs_large_free(FAR void *mem)
 {
   mm_free(g_fs_heap, mem);
 }
 
-bool fs_heap_member(FAR void *mem)
+bool fs_large_member(FAR void *mem)
 {
   return mm_heapmember(g_fs_heap, mem);
 }
 
-FAR char *fs_heap_strdup(FAR const char *s)
+FAR char *fs_large_strdup(FAR const char *s)
 {
   size_t len = strlen(s) + 1;
-  FAR char *copy = fs_heap_malloc(len);
+  FAR char *copy = fs_large_malloc(len);
 
   if (copy != NULL)
     {
@@ -111,10 +110,10 @@ FAR char *fs_heap_strdup(FAR const char *s)
   return copy;
 }
 
-FAR char *fs_heap_strndup(FAR const char *s, size_t size)
+FAR char *fs_large_strndup(FAR const char *s, size_t size)
 {
   size_t allocsize = strnlen(s, size);
-  FAR char *copy = fs_heap_malloc(allocsize + 1);
+  FAR char *copy = fs_large_malloc(allocsize + 1);
 
   if (copy != NULL)
     {
@@ -125,7 +124,7 @@ FAR char *fs_heap_strndup(FAR const char *s, size_t size)
   return copy;
 }
 
-int fs_heap_asprintf(FAR char **strp, FAR const char *fmt, ...)
+int fs_large_asprintf(FAR char **strp, FAR const char *fmt, ...)
 {
   va_list ap;
   int len;
@@ -142,7 +141,7 @@ int fs_heap_asprintf(FAR char **strp, FAR const char *fmt, ...)
       return len;
     }
 
-  *strp = fs_heap_malloc(len + 1);
+  *strp = fs_large_malloc(len + 1);
   if (*strp == NULL)
     {
       return -ENOMEM;

@@ -140,7 +140,16 @@ if(CONFIG_STACK_USAGE_WARNING AND NOT "${CONFIG_STACK_USAGE_WARNING}" STREQUAL
 endif()
 
 if(CONFIG_COVERAGE_ALL)
-  add_compile_options(-fprofile-arcs -ftest-coverage -fno-inline)
+  if(CONFIG_COVERAGE_SOURCE)
+    add_compile_options(-fprofile-arcs -ftest-coverage -fno-inline)
+  elseif(CONFIG_COVERAGE_PGO)
+    file(GLOB_RECURSE GCDA_FILES "${CMAKE_BINARY_DIR}/*.gcda")
+    if(GCDA_FILES)
+      add_compile_options(-fprofile-use)
+    else()
+      add_compile_options(-fprofile-generate -fprofile-update=atomic)
+    endif()
+  endif()
 endif()
 
 if(CONFIG_MM_UBSAN_ALL)

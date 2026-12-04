@@ -54,8 +54,17 @@
 #  define SIM_RPTUN_NOBOOT (0 << 1)  /* As the master but not boot the slave */
 #endif
 
-#ifndef CONFIG_SMP_NCPUS
-#  define CONFIG_SMP_NCPUS 1
+/* The host side objects (sim_host*.c) are built against the host headers,
+ * so the CPU_SETSIZE from NuttX's sys/types.h is out of reach.  config.h
+ * is available, so repeat the same rule here.
+ */
+
+#ifndef CPU_SETSIZE
+#  ifdef CONFIG_SMP
+#    define CPU_SETSIZE CONFIG_NCPUS
+#  else
+#    define CPU_SETSIZE 1
+#  endif
 #endif
 
 #ifndef CONFIG_SIM_NETDEV_NUMBER
@@ -473,7 +482,7 @@ int sim_i2cbus_uninitialize(struct i2c_master_s *dev);
 
 #ifdef CONFIG_SIM_SPI
 struct spi_dev_s *sim_spi_initialize(const char *filename);
-int sim_spi_uninitialize(struct spi_dev_s *dev);
+void sim_spi_uninitialize(struct spi_dev_s *dev);
 #endif
 
 /* up_video.c ***************************************************************/
@@ -526,8 +535,7 @@ void sim_stack_color(void *stackbase, size_t nbytes);
 #endif
 
 #ifdef CONFIG_SIM_GPIOCHIP
-int sim_gpiochip_initialize(const char *filename);
-struct ioexpander_dev_s *sim_gpiochip_get_ioe(void);
+struct ioexpander_dev_s *sim_gpiochip_initialize(const char *path);
 #endif
 
 #endif /* __ASSEMBLY__ */

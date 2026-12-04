@@ -165,7 +165,7 @@ if(CONFIG_HOST_MACOS AND CONFIG_HAVE_CXXINITIALIZE)
 endif()
 
 if(CONFIG_SIM_CAMERA_V4L2)
-  list(APPEND HOSTSRCS sim_host_v4l2.c)
+  list(APPEND HOSTSRCS sim_hostv4l2.c)
   list(APPEND SRCS sim_camera.c)
   list(APPEND STDLIBS v4l2)
 endif()
@@ -269,10 +269,12 @@ endif()
 
 if(CONFIG_SIM_I2CBUS_LINUX)
   list(APPEND HOSTSRCS sim_linuxi2c.c)
+  list(APPEND SRCS sim_i2c.c)
 endif()
 
 if(CONFIG_SIM_SPI_LINUX)
   list(APPEND HOSTSRCS sim_linuxspi.c)
+  list(APPEND SRCS sim_spi.c)
 endif()
 
 if(CONFIG_SIM_GPIOCHIP_LINUX)

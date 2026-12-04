@@ -31,13 +31,12 @@ config ARCH_INTEL64_HAVE_TSC
 	bool
 	select ARCH_HAVE_PERF_EVENTS
 
-config ARCH_INTEL64_HAS_TSC_ADJUST
+config ARCH_INTEL64_HAVE_TSC_ADJUST
 	bool "MSR_IA32_TSC_ADJUST support"
 	depends on ARCH_INTEL64_HAVE_TSC && SCHED_TICKLESS
 	default y
 	---help---
 		MSR_IA32_TSC_ADJUST is used to adjust the offset of the Time Stamp Counter (TSC).
-
 
 config ARCH_INTEL64_CACHE_LINESIZE
 	int "Cache line size (hardcoded)"
@@ -105,8 +104,6 @@ config ARCH_INTEL64_HPET_ALARM
 
 endchoice # System Timer Source
 
-if ARCH_INTEL64_TSC_DEADLINE
-
 config ARCH_INTEL64_CORE_FREQ_KHZ
 	int "CPU Core frequency in kHz"
 	default 2000000
@@ -122,7 +119,6 @@ config ARCH_INTEL64_TSC_FREQ_VMWARE
 	---help---
 		Use CPUID 0x40000010 defined by VMware to get CPU Core frequency
 		in virtualized environments.
-endif
 
 if ARCH_INTEL64_TSC
 
@@ -217,6 +213,7 @@ config ARCH_INTEL64_HAVE_PCID
 
 config ARCH_INTEL64_HAVE_RDRAND
 	bool "RDRAND support"
+	select ARCH_HAVE_RNG
 	default y
 	---help---
 		Select to enable the use of RDRAND for /dev/random

@@ -2089,7 +2089,6 @@ void up_timer_getmask(FAR clock_t *mask);
 
 #if defined(CONFIG_SCHED_TICKLESS) && defined(CONFIG_SCHED_TICKLESS_ALARM)
 int up_alarm_cancel(FAR struct timespec *ts);
-int up_alarm_tick_cancel(FAR clock_t *ticks);
 #endif
 
 /****************************************************************************
@@ -2117,10 +2116,8 @@ int up_alarm_tick_cancel(FAR clock_t *ticks);
  *
  ****************************************************************************/
 
-#if (defined(CONFIG_HRTIMER) && defined(CONFIG_ALARM_ARCH)) || \
-    (defined(CONFIG_SCHED_TICKLESS) && defined(CONFIG_SCHED_TICKLESS_ALARM))
+#if defined(CONFIG_SCHED_TICKLESS) && defined(CONFIG_SCHED_TICKLESS_ALARM)
 int up_alarm_start(FAR const struct timespec *ts);
-int up_alarm_tick_start(clock_t ticks);
 #endif
 
 /****************************************************************************
@@ -2161,7 +2158,6 @@ int up_alarm_tick_start(clock_t ticks);
 
 #if defined(CONFIG_SCHED_TICKLESS) && !defined(CONFIG_SCHED_TICKLESS_ALARM)
 int up_timer_cancel(FAR struct timespec *ts);
-int up_timer_tick_cancel(FAR clock_t *ticks);
 #endif
 
 /****************************************************************************
@@ -2189,10 +2185,8 @@ int up_timer_tick_cancel(FAR clock_t *ticks);
  *
  ****************************************************************************/
 
-#if (defined(CONFIG_HRTIMER) && defined(CONFIG_TIMER_ARCH)) || \
-    (defined(CONFIG_SCHED_TICKLESS) && !defined(CONFIG_SCHED_TICKLESS_ALARM))
+#if defined(CONFIG_SCHED_TICKLESS) && !defined(CONFIG_SCHED_TICKLESS_ALARM)
 int up_timer_start(FAR const struct timespec *ts);
-int up_timer_tick_start(clock_t ticks);
 #endif
 
 /****************************************************************************
@@ -2376,11 +2370,11 @@ int up_cpu_idlestack(int cpu, FAR struct tcb_s *tcb, size_t stack_size);
  *   initialized.
  *
  *   The OS initialization logic calls this function repeatedly until each
- *   CPU has been started, 1 through (CONFIG_SMP_NCPUS-1).
+ *   CPU has been started, 1 through (CPU_SETSIZE-1).
  *
  * Input Parameters:
  *   cpu - The index of the CPU being started.  This will be a numeric
- *         value in the range of one to (CONFIG_SMP_NCPUS-1).
+ *         value in the range of one to (CPU_SETSIZE-1).
  *         (CPU 0 is already active)
  *
  * Returned Value:

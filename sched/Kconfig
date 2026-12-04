@@ -486,19 +486,22 @@ config PERCPU_SECTION
 
 endchoice
 
-config SMP_NCPUS
-	int "Number of CPUs"
+config NCPUS
+	int "Number of CPUs we will use"
 	default 4 if !UP
 	default 1
 	range 1 32
 	---help---
-		This value identifies the number of CPUs supported by the processor
-		that will be used for SMP.
+		Number of physical CPU cores the image supports.
 
-		If CONFIG_DEBUG_FEATURES is enabled, then the value one is permitted
-		for CONFIG_SMP_NCPUS.  This is not normally a valid setting for an
-		SMP configuration.  However, running the SMP logic in a single CPU
-		configuration is useful during certain testing.
+		SMP    : a single scheduler drives all of them and tasks migrate
+		         freely between cores.
+		BMP    : each core runs an independent scheduler out of the same
+		         image, so a core never schedules work onto another one.
+		UP/AMP : a single core from this OS instance's point of view.
+
+		The number of *schedulable* cores is CPU_SETSIZE (sys/types.h): it
+		         equals CONFIG_NCPUS under SMP and 1 otherwise.
 
 config SMP_DEFAULT_CPUSET
 	hex "Default CPU bit set"
@@ -763,8 +766,8 @@ if SCHED_SPORADIC
 
 config SCHED_SPORADIC_MAXREPL
 	int "Maximum number of replenishments"
-	default 3
-	range 1 255
+	default 4
+	range 4 255
 	---help---
 		Controls the size of allocated replenishment structures and, hence,
 		also limits the maximum number of replenishments.
@@ -952,6 +955,7 @@ config SCHED_WAITPID
 config SCHED_DUMP_LEAK
 	bool "Enable catch task memory leak"
 	default n
+	depends on MM_RECORD_PID
 	---help---
 		When this option is enabled, the task's outstanding memory allocations
 		are printed using syslog. This helps catch any memory allocated by the
@@ -1104,6 +1108,18 @@ config CANCELLATION_POINTS
 endmenu # Pthread Options
 
 menu "Performance Monitoring"
+
+config PERF_EVENTS
+	bool "Support Perf Events"
+	default n
+	select HRTIMER
+	---help---
+		Enable to support perf events: a Linux-perf-compatible event
+		framework under sched/perf.  Provides software PMUs (cpu-clock,
+		task-clock and software events), per-task inheritance, an mmap
+		ring buffer for sample records and the perf_event_open()
+		userspace API.  Hardware PMU backends register through the
+		pmu_ops_s registry.
 
 config SCHED_IRQMONITOR
 	bool "Enable IRQ monitoring"
@@ -1403,7 +1419,7 @@ config SCHED_INSTRUMENTATION_FILTER
 config SCHED_INSTRUMENTATION_FILTER_DEFAULT_MODE
 	hex "Default instrumentation filter mode"
 	depends on SCHED_INSTRUMENTATION_FILTER
-	default 0x3f
+	default 0x3ff
 	---help---
 		Default mode of the instrumentation filter logic.
 			Bit 0 = Enable instrumentation
@@ -1412,6 +1428,10 @@ config SCHED_INSTRUMENTATION_FILTER_DEFAULT_MODE
 			Bit 3 = Enable IRQ instrumentation
 			Bit 4 = Enable dump instrumentation
 			Bit 5 = Enable collecting syscall arguments
+			Bit 6 = Enable preemption instrumentation
+			Bit 7 = Enable csection instrumentation
+			Bit 8 = Enable spinlock instrumentation
+			Bit 9 = Enable heap instrumentation
 
 config SCHED_INSTRUMENTATION_CPUSET
 	hex "CPU bit set"
@@ -2337,17 +2357,9 @@ config CUSTOM_SEMAPHORE_MAXVALUE
 		Enable to support custom max value for semaphores.
 		When this option is enabled, the max value of a semaphore can be set
 
-config HRTIMER
-	bool "High resolution timer support"
-	default n
-	---help---
-		Enable to support high resolution timer
-
-if HRTIMER
-
 choice
 	prompt "HRTimer management data structure type"
-	default HRTIMER_TREE
+	default HRTIMER_LIST
 
 config HRTIMER_LIST
 	bool "List-based timer management"
@@ -2384,5 +2396,3 @@ config HRTIMER_PRECISION_SHIFT
 		  10 - 1024 ns (~1 us) precision
 		  15 - 32768 ns (~32 us) precision
 		  20 - 1048576 ns (~1 ms) precision
-
-endif # HRTIMER

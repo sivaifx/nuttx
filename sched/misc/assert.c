@@ -540,7 +540,7 @@ static void dump_tasks(void)
          "   COMMAND\n");
 
 #if CONFIG_ARCH_INTERRUPTSTACK > 0
-  for (cpu = 0; cpu < CONFIG_SMP_NCPUS; cpu++)
+  for (cpu = 0; cpu < CPU_SETSIZE; cpu++)
     {
 #  ifdef CONFIG_STACK_COLORATION
       size_t stack_used = up_check_intstack(cpu, 0);
@@ -684,7 +684,7 @@ static noreturn_function int pause_cpu_handler(FAR void *arg)
 
 static void pause_all_cpu(void)
 {
-  cpu_set_t cpuset = (1 << CONFIG_SMP_NCPUS) - 1;
+  cpu_set_t cpuset = (1 << CPU_SETSIZE) - 1;
   int delay = CONFIG_ASSERT_PAUSE_CPU_TIMEOUT;
   int ncpus = 0;
 
@@ -694,7 +694,7 @@ static void pause_all_cpu(void)
 
   /* Check if all CPUs paused with timeout */
 
-  while (delay-- > 0 && ncpus < CONFIG_SMP_NCPUS)
+  while (delay-- > 0 && ncpus < CPU_SETSIZE)
     {
       if (per_cpu_var_smp(g_cpu_paused, ncpus))
         {
@@ -796,7 +796,7 @@ static void dump_fatal_info(FAR struct tcb_s *rtcb,
 
   /* Dump other CPUs registers, running task stack and backtrace. */
 
-  for (cpu = 0; cpu < CONFIG_SMP_NCPUS; cpu++)
+  for (cpu = 0; cpu < CPU_SETSIZE; cpu++)
     {
       if (cpu == this_cpu())
         {
@@ -908,11 +908,16 @@ static void reset_board(void)
  ****************************************************************************/
 
 /****************************************************************************
- * Name: _assert
+ * Name: nx_assert
+ *
+ * Description:
+ *   The work of _assert().  Kernel code that has a register context calls
+ *   it directly (PANIC_WITH_REGS()).
+ *
  ****************************************************************************/
 
-void _assert(FAR const char *filename, int linenum,
-             FAR const char *msg, FAR void *regs)
+void nx_assert(FAR const char *filename, int linenum,
+               FAR const char *msg, FAR void *regs)
 {
   const bool os_ready = OSINIT_OS_READY();
   FAR struct tcb_s *rtcb = running_task();
@@ -1016,4 +1021,19 @@ void _assert(FAR const char *filename, int linenum,
     {
       spin_unlock_irqrestore_nopreempt(&g_assert_lock, flags);
     }
+}
+
+/****************************************************************************
+ * Name: _assert
+ *
+ * Description:
+ *   Called by __assert().  It takes no register context: the report
+ *   shows the registers that the kernel saves itself.  Kernel code with a
+ *   register context calls nx_assert().
+ *
+ ****************************************************************************/
+
+void _assert(FAR const char *filename, int linenum, FAR const char *msg)
+{
+  nx_assert(filename, linenum, msg, NULL);
 }

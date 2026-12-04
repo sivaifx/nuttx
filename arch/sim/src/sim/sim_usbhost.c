@@ -46,7 +46,7 @@
 #include <nuttx/usb/usbhost_trace.h>
 #include <nuttx/wqueue.h>
 
-#include "sim_usbhost.h"
+#include "sim_hostusbhost.h"
 #include "sim_internal.h"
 
 /****************************************************************************
@@ -59,7 +59,7 @@
  */
 
 #define SIM_USBHOST_BUFSIZE     4096
-#define SIM_USBHOST_PERIOD      MSEC2TICK(CONFIG_SIM_LOOP_INTERVAL)
+#define SIM_USBHOST_PERIOD      MSEC2TICK(CONFIG_SIM_USBHOST_LOOP_INTERVAL)
 
 #define RHPNDX(rh)              ((rh)->hport.hport.port)
 #define RHPORT(rh)              (RHPNDX(rh)+1)
@@ -660,7 +660,7 @@ static int sim_usbhost_asynch(struct usbhost_driver_s *drvr,
 #ifndef CONFIG_USBHOST_ISOC_DISABLE
 static int sim_usbhost_isocasynch(struct usbhost_driver_s *drvr,
                                   usbhost_ep_t ep,
-                                  FAR struct usbhost_isoc_s *isoc,
+                                  struct usbhost_isoc_s *isoc,
                                   usbhost_asynch_t callback, void *arg)
 {
   struct sim_usbhost_s *priv = (struct sim_usbhost_s *)drvr;

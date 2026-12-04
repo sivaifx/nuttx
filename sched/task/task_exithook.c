@@ -42,7 +42,12 @@
 #include <nuttx/mm/mm.h>
 #include <nuttx/spinlock.h>
 
+#ifdef CONFIG_PERF_EVENTS
+#  include <nuttx/perf.h>
+#endif
+
 #include "sched/sched.h"
+#include "perf/perf.h"
 #include "group/group.h"
 #include "signal/signal.h"
 #include "task/task.h"
@@ -500,7 +505,7 @@ void nxtask_exithook(FAR struct tcb_s *tcb, int status)
   struct mm_memdump_s dump =
   {
     tcb->pid,
-#  if CONFIG_MM_BACKTRACE >= 0
+#  ifdef CONFIG_MM_RECORD_SEQNO
     0,
     ULONG_MAX
 #  endif
@@ -522,6 +527,10 @@ void nxtask_exithook(FAR struct tcb_s *tcb, int status)
    */
 
   nxtask_recover(tcb);
+
+#ifdef CONFIG_PERF_EVENTS
+  perf_event_task_exit(tcb);
+#endif
 
   /* Disable the scheduling function to prevent other tasks from
    * being deleted after they are awakened
